@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fbfaf6" />
+    <meta
+      name="description"
+      content="Upload a photo, pick a vibe and set a budget. Try furniture in your own room and get an itemized shopping list. Your photos stay on your device."
+    />
+    <meta property="og:title" content="Roomedit · Try it in your room" />
+    <meta
+      property="og:image"
+      content="https://amit-dommeti.github.io/roomedit/assets/cover.jpg"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Roomedit · Room studio</title>
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="preload" as="image" href="assets/study.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="src/app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="wordmark" href="#stage" aria-label="Roomedit home"
+          ><img src="assets/mark.svg" alt="" />Roomedit</a
+        >
+        <nav>
+          <button id="help">How it works</button
+          ><button id="saved">
+            <i data-icon="bookmark"></i>Saved<span id="count"></span></button
+          ><button class="outline" id="export">
+            <i data-icon="download"></i>Export
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="studio" aria-label="Room studio">
+        <div class="left">
+          <div id="stage">
+            <canvas id="canvas" role="img" aria-label="Room preview"></canvas>
+            <div id="markers"></div>
+            <div class="segments">
+              <button id="before">Before</button
+              ><button id="after" aria-pressed="true">After</button>
+            </div>
+            <div class="tools">
+              <button
+                title="Evening light"
+                aria-label="Evening light"
+                id="night"
+              >
+                <i data-icon="moon"></i></button
+              ><button
+                title="Show product pins"
+                aria-label="Show product pins"
+                id="pins"
+              >
+                <i data-icon="pin"></i></button
+              ><button title="Enlarge room" aria-label="Enlarge room" id="full">
+                <i data-icon="full"></i>
+              </button>
+            </div>
+            <span id="sceneName">Sample room</span>
+            <button class="save" id="save">
+              <i data-icon="heart"></i>Save look
+            </button>
+            <div id="loading">Setting up your room…</div>
+          </div>
+          <div id="angles"></div>
+          <div id="toolbar">
+            <select id="layout" aria-label="Room layout">
+              <option value="chair">Reading nook</option>
+              <option value="desk">Home office</option>
+              <option value="sofa">Small lounge</option></select
+            ><span
+              ><i data-icon="move"></i
+              ><span>Drag a pin to move. Tap to swap or resize.</span></span
+            ><button id="reset"><i data-icon="undo"></i>Reset positions</button>
+          </div>
+        </div>
+        <aside>
+          <div class="title">
+            <h1>Style your room</h1>
+            <button
+              id="settings"
+              aria-label="Room and budget settings"
+              title="Room and budget settings"
+            >
+              <i data-icon="tune"></i>
+            </button>
+          </div>
+          <input
+            id="upload"
+            multiple
+            type="file"
+            hidden
+            accept="image/*,.heic,.heif"
+          />
+          <button id="drop">
+            <i data-icon="upload"></i
+            ><span
+              ><strong>Upload room photos</strong
+              ><small>Drop here or browse · up to 4 photos</small></span
+            >
+          </button>
+          <div class="vibehead">
+            <h2>Choose a vibe</h2>
+            <span id="vibelabel"></span>
+          </div>
+          <div id="vibes"></div>
+          <div class="budgethead">
+            <label for="budget">Budget</label>
+            <div>
+              <span>$</span
+              ><input
+                aria-label="Maximum budget in dollars"
+                id="cap"
+                type="number"
+                min="0"
+                max="25000"
+                step="1"
+                inputmode="numeric"
+                value="900"
+              />
+            </div>
+          </div>
+          <input
+            id="budget"
+            type="range"
+            min="0"
+            max="1500"
+            step="25"
+            value="900"
+          />
+          <div class="range">
+            <span id="minimum">$0</span><span id="rangeEnd">$1,500</span>
+          </div>
+          <p id="warning" role="status"></p>
+          <button class="primary" id="shop">
+            <i data-icon="bag"></i>Shopping list <b id="total"></b
+            ><i data-icon="arrow"></i>
+          </button>
+        </aside>
+      </section>
+      <section id="pieces">
+        <div class="section-title">
+          <h2>Shop the room</h2>
+          <span id="summary" aria-live="polite"></span
+          ><button id="add" class="outline">
+            <i data-icon="plus"></i>Add piece
+          </button>
+        </div>
+        <div id="cards"></div>
+        <div class="disclosure">
+          <span
+            >Illustrated previews · US price snapshots from Dec 20, 2026.
+            Confirm size, price and availability at the store.</span
+          ><button id="about">
+            About the previews <i data-icon="info"></i>
+          </button>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <span><i data-icon="lock"></i>Photos stay on this device</span
+      ><a href="https://github.com/amit-dommeti/roomedit"
+        >Built by Amit Dommeti <i data-icon="external"></i
+      ></a>
+    </footer>
+    <dialog id="dialog" aria-labelledby="modalTitle">
+      <div id="dialogBody"></div>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <noscript>Enable JavaScript to design your room on this device.</noscript>
+  </body>
+</html>
