@@ -649,24 +649,38 @@ body.dragover #drop {
   gap: 18px;
 }
 .card {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .thumb {
   position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
   border-radius: 13px;
   background: #f1eee7;
   width: 100%;
   aspect-ratio: 1.25;
   max-height: 182px;
 }
+/* An out-of-flow image cannot resize a tile when a high-resolution photo loads. */
 .thumb img {
-  max-height: 82%;
-  max-width: 80%;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: block;
+  width: 82%;
+  height: 80%;
   object-fit: contain;
+  pointer-events: none;
   transition: transform 0.18s;
 }
-.thumb:hover img {
-  transform: translateY(-3px) scale(1.04);
+@media (hover: hover) {
+  .thumb:hover img {
+    transform: translateY(-2%) scale(1.04);
+  }
 }
 .thumb span {
   position: absolute;
@@ -685,6 +699,7 @@ body.dragover #drop {
 }
 .card .textlink {
   display: block;
+  max-width: 100%;
   margin-top: 11px;
   font-weight: 600;
   text-align: left;
@@ -692,12 +707,15 @@ body.dragover #drop {
 }
 .card small {
   display: block;
-  margin: 5px 0;
+  margin: auto 0 5px;
+  padding-top: 5px;
 }
 .price {
   font-size: 15px;
   font-weight: 650;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .price a {
   color: var(--accent);
@@ -766,20 +784,29 @@ dialog::backdrop {
   background: white;
 }
 .modal .item {
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 14px;
   align-items: center;
   justify-content: start;
   text-align: left;
 }
-.item img,
-.product {
+.item > div,
+.item > span {
+  min-width: 0;
+}
+.item img {
+  display: block;
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
   width: 73px;
   height: 77px;
+  overflow: hidden;
   object-fit: contain;
   background: #f0ede6;
   border-radius: 9px;
   padding: 7px;
-  flex-shrink: 0;
 }
 .item .end {
   margin-left: auto;
@@ -800,7 +827,11 @@ dialog::backdrop {
   padding: 12px 0;
   border-top: 1px solid var(--line);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+}
+.line .row {
+  flex-wrap: wrap;
 }
 .line .item {
   align-items: start;
@@ -849,14 +880,20 @@ dialog::backdrop {
   font-size: 19px;
 }
 .modal .savedimage {
+  display: block;
+  min-width: 0;
   width: 100%;
+  max-width: 100%;
+  height: auto;
   max-height: 260px;
+  overflow: hidden;
   object-fit: contain;
   border-radius: 12px;
   background: #eeeae4;
 }
 .modal .list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .modal button.item {
@@ -1173,6 +1210,12 @@ dialog::backdrop {
   .card .textlink {
     font-size: 14px;
   }
+  .thumb span {
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+  }
   #add {
     padding: 8px 11px;
     min-height: 36px;
@@ -1193,7 +1236,7 @@ dialog::backdrop {
     font-size: 26px;
   }
   .item img {
-    width: 54px;
+    width: 62px;
     height: 68px;
   }
   .modal .heroitem {
@@ -1203,6 +1246,20 @@ dialog::backdrop {
   .modal .item {
     gap: 10px;
     font-size: 14px;
+  }
+}
+@media (max-width: 440px) {
+  .line .item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+  .line .item img {
+    grid-row: 1 / span 2;
+  }
+  .line .item .end {
+    grid-column: 2;
+    margin-left: 0;
   }
 }
 @media (max-width: 370px) {
@@ -1301,5 +1358,68 @@ dialog::backdrop {
 @media (max-width: 370px) {
   #sceneName {
     display: none;
+  }
+}
+
+/* Align the wipe with the actual photo, including letterboxed portrait views. */
+#comparison {
+  position: absolute;
+  overflow: hidden;
+  --split: 45%;
+}
+#comparison img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+#comparison::before,
+#comparison span {
+  position: absolute;
+  left: var(--split);
+  z-index: 1;
+  pointer-events: none;
+  background: var(--paper);
+  box-shadow: 0 1px 8px #24170860;
+}
+#comparison::before {
+  content: "";
+  inset-block: 0;
+  width: 2px;
+  transform: translateX(-50%);
+}
+#comparison span {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  height: 42px;
+  width: 42px;
+  font:
+    600 24px/1 DM,
+    sans-serif;
+}
+#comparison:focus-visible,
+#comparison:has(:focus-visible) span {
+  outline: 3px solid var(--forest);
+  outline-offset: 2px;
+}
+#reveal {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: ew-resize;
+  margin: 0;
+  touch-action: pan-y;
+}
+@media (max-width: 370px) {
+  .segments button {
+    padding-inline: 7px;
+  }
+  .tools {
+    gap: 3px;
   }
 }

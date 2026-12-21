@@ -19,7 +19,15 @@ import {
   omit,
   safeLink,
 } from "./plan.mjs";
-import { paint, suggest, clamp, preload, unload } from "./scene.mjs";
+import {
+  paint,
+  suggest,
+  clamp,
+  preload,
+  unload,
+  loadScene,
+  sceneKey,
+} from "./scene.mjs?v=2";
 import { readPhoto } from "./photos.mjs";
 import { icon } from "./icons.mjs";
 
@@ -38,6 +46,7 @@ let state = initial(),
   items = [],
   rects = [],
   before = false,
+  split = false,
   pins = true,
   toastTimer,
   customId = 0,
@@ -208,11 +217,17 @@ function draw() {
   );
   $("sceneName").textContent = roomName(room);
   pressed($("before"), before);
-  pressed($("after"), !before);
+  pressed($("after"), !before && !split);
+  pressed($("split"), split);
+  $("comparison").hidden = !split;
+  if (split && $("original").src !== room.img.src)
+    $("original").src = room.img.src;
+  if (!split) $("original").removeAttribute("src");
   pressed($("pins"), pins);
   pressed($("night"), state.evening);
   $("night").innerHTML = icon(state.evening ? "sun" : "moon");
-  $("save").hidden = before;
+  $("save").hidden = before || split;
+  $("sceneName").hidden = split;
   syncPins();
 }
 function syncPins() {
@@ -222,7 +237,15 @@ function syncPins() {
   const ox = box.x - outer.x + (box.width - canvas.width * ratio) / 2,
     oy = box.y - outer.y + (box.height - canvas.height * ratio) / 2;
   const rLampPin = () => (current("lamp")?.id === "lamp-4" ? 0.55 : 0.86);
-  const targets = pins && !before ? rects : [];
+  if (split) {
+    Object.assign($("comparison").style, {
+      left: ox + "px",
+      top: oy + "px",
+      width: canvas.width * ratio + "px",
+      height: canvas.height * ratio + "px",
+    });
+  }
+  const targets = pins && !before && !split ? rects : [];
   const layer = $("markers");
   if (layer.dataset.order !== targets.map((r) => r.p.id).join(",")) {
     layer.dataset.order = targets.map((r) => r.p.id).join(",");
@@ -235,7 +258,7 @@ function syncPins() {
   }
   targets.forEach(({ x, y, w, h, k }, i) => {
     const b = layer.children[i];
-    b.style.left = ox + ratio * (x + (k === "rug" ? -w * 0.225 : 0)) + "px";
+    b.style.left = ox + ratio * (x + (k === "rug" ? -w * 0.12 : 0)) + "px";
     b.style.top =
       oy +
       ratio *
@@ -251,14 +274,16 @@ function syncPins() {
       "px";
   });
 }
-function switchView(val) {
+function switchView(val, compare = false) {
   before = val;
+  split = compare;
   draw();
 }
 function change() {
   before = false;
+  split = false;
   render();
-  if (lastAnchor !== state.anchor) thumbnails();
+  refreshStyles();
 }
 function toggleFull() {
   stage.classList.toggle("zoom");
@@ -425,6 +450,7 @@ function editPrice(k) {
     const amount = Number(new FormData(e.target).get("cost"));
     const alt = {
       ...p,
+      visualId: p.visualId ?? p.id,
       price: amount,
       custom: true,
       src: photo(p),
@@ -692,8 +718,8 @@ function about() {
     `<div class="stack">
  <h3>1. Find an open corner</h3><p>Try the sample or add up to four angles. Keep the wall and floor in view. Each photo gets its own arrangement and shares one shopping list.</p>
  <h3>2. Choose a look and budget</h3><p>Roomedit looks for a set that fits, favoring the main piece and matching accessories. Try Reading nook, Home office or Small lounge under the photo. Open ${icon("tune")} to set a price range, width limit or skip things you own.</p>
- <h3>3. Make it yours</h3><p>Drag the pins. Tap one to swap, lock or resize a piece. A lock keeps that product through changes, even over budget. Try evening light or add your own product photo.</p>
- <h3>4. Check the details</h3><p>Each addition uses its listing’s illustration. The sample room and catalog illustrations are AI-generated. The app layers them on your photo locally. Scale, lighting and placement are approximate. Check the retailer photos, measurements and current prices before you buy.</p>
+ <h3>3. Make it yours</h3><p>Drag a pin to move a piece. Tap to swap, lock or resize it. A lock keeps that product through changes, even over budget. Choose Split and drag the divider to compare. Choose After to edit again.</p>
+ <h3>4. Check the details</h3><p>The sample scenes and product illustrations are AI-generated. When you move or swap a piece, Roomedit draws the updated set as separate layers. On your own photos it always uses local layers. Check scale, finish and pricing against the listing before buying.</p>
  <p class="pack">Your photos and saved looks stay in this tab until you refresh or close it. Export anything you want to keep. Shopping links open the retailer directly.</p>
  <small>Room photos up to 25 MB each. JPEG, PNG, WebP and browser-supported AVIF or HEIC. Use JPEG if your phone format doesn’t open.</small></div>`,
   );
@@ -855,9 +881,22 @@ function bind() {
       addPhotos([...e.clipboardData.files]);
   });
   $("before").onclick = () => switchView(true);
+  $("split").onclick = () => {
+    switchView(false, true);
+    $("reveal").focus({ preventScroll: true });
+  };
+  $("reveal").oninput = () => {
+    const value = $("reveal").value;
+    $("comparison").style.setProperty("--split", value + "%");
+    $("reveal").setAttribute(
+      "aria-valuetext",
+      value + "% before, " + (100 - value) + "% after",
+    );
+  };
+  $("reveal").oninput();
   $("after").onclick = () => switchView(false);
   $("pins").onclick = () => {
-    pins = !pins;
+    pins = split || before || !pins;
     switchView(false);
   };
   $("night").onclick = () => {
@@ -910,7 +949,7 @@ function bind() {
     };
   };
   stage.addEventListener("pointerdown", (e) => {
-    if (before || e.button !== 0 || drag) return;
+    if (before || split || e.button !== 0 || drag) return;
     const pin = e.target.closest("[data-pin]"),
       p = point(e);
     if (!pin && e.target !== canvas) return;
@@ -954,6 +993,7 @@ function bind() {
     const { moved, r } = drag;
     drag = null;
     savedStatus();
+    if (moved) scheduleThumbnails();
     if (!moved) details(r.k);
   });
   stage.addEventListener("lostpointercapture", () => (drag = null));
@@ -961,16 +1001,38 @@ function bind() {
     if (e.detail === 0 && e.target.dataset.pin) details(e.target.dataset.pin);
   };
 }
-let lastAnchor;
+let thumbnailFrame;
+function scheduleThumbnails() {
+  cancelAnimationFrame(thumbnailFrame);
+  thumbnailFrame = requestAnimationFrame(thumbnails);
+}
+const loadedStyles = new Set();
+function refreshStyles() {
+  const anchor = state.anchor;
+  scheduleThumbnails();
+  if (!room.sample) return;
+  if (loadedStyles.has(anchor)) return;
+  loadedStyles.add(anchor);
+  const keys = styles.map((_, i) => anchor + "-" + (i + 1));
+  if (anchor === "chair") keys.push("chair-evening");
+  if (anchor === "sofa") keys.push("sofa-budget");
+  if (loadedStyles.size === 1) keys.push("evening");
+  Promise.all(keys.map(loadScene)).then(() => {
+    if (anchor === state.anchor) scheduleThumbnails();
+    if (room.sample) draw();
+  });
+}
 function thumbnails() {
-  lastAnchor = state.anchor;
+  // Each tile is a preview of clicking it with this photo and these limits.
+  const { naturalWidth: w, naturalHeight: h } = room.img;
+  const scale = Math.min(444 / w, 540 / h);
   carousel().forEach((el, i) => {
-    paint(
-      el.querySelector("canvas"),
-      { ...rooms[0], layout: {} },
-      plan({ ...initial(), anchor: state.anchor, style: i, budget: 5000 }),
-      i === 1,
-    );
+    const tile = el.querySelector("canvas");
+    const picks = plan({ ...state, style: i }, inventory);
+    tile.width = Math.max(1, Math.round(w * scale));
+    tile.height = Math.max(1, Math.round(h * scale));
+    el.title = styles[i] + " · " + dollars(total(picks));
+    paint(tile, room, picks, i === 1);
   });
 }
 async function boot() {
@@ -998,10 +1060,13 @@ async function boot() {
   const dollars = query.get("budget");
   if (dollars && /^\d{1,5}$/.test(dollars))
     state.budget = Math.min(25000, +dollars);
-  const img = await preload({ id: "sample", src: "assets/study.webp" });
-  room = { img, layout: {}, base: { x: 0.5, y: 0.78 } };
+  const img = await preload({ id: "sample", src: "assets/study.webp?v=2" });
+  room = { img, sample: true, layout: {}, base: { x: 0.5, y: 0.78 } };
   rooms.push(room);
-  await Promise.all(inventory.map(preload));
+  await Promise.all([
+    ...inventory.map(preload),
+    loadScene(sceneKey(room, plan(state), state.evening)),
+  ]);
   carousel().forEach((el, i) => {
     el.onclick = () => {
       state.style = i;
@@ -1009,7 +1074,7 @@ async function boot() {
       change();
     };
   });
-  thumbnails();
+  refreshStyles();
   bind();
   render();
   $("loading").hidden = true;

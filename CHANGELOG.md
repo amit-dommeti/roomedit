@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-20 · A deeper room and a clearer comparison
+
+- Replaced the flat backdrop with a view through a doorway. Fourteen furnished previews cover the three layouts, four styles and two extra budget or lighting combinations.
+- Added **Split** for touch, mouse and keyboard comparison. Select **After** to resume editing.
+- Updated the style tiles to follow the current photo, placements, budget and locked products. Moving furniture toward the viewer changes its apparent size and which piece appears in front.
+- Fixed oversized images in product tiles, shopping lists and swap previews. Prices move below product details on narrow screens.
+- Added checks for product identity, depth, image sizing and the transition from a finished illustration to editable layers.
+
 ## 2026-12-20 · First public release
 
 - Built the [room studio](https://amit-dommeti.github.io/roomedit/) around three layouts, four styles and 33 product listings. The same selections drive the picture and the shopping list.

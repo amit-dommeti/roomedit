@@ -2,13 +2,13 @@
 
 **What would this room actually cost?** Start with a photo, pick a mood and set a limit. Every added piece in the preview has a corresponding entry in the shopping list.
 
-**[Open the studio](https://amit-dommeti.github.io/roomedit/)** · [Try a $300 office](https://amit-dommeti.github.io/roomedit/?layout=desk&vibe=dark&budget=300) · [Product decisions](docs/decisions.md) · [Changelog](CHANGELOG.md)
+**[Open the studio](https://amit-dommeti.github.io/roomedit/)** · [See the office at dusk](https://amit-dommeti.github.io/roomedit/?layout=desk&vibe=dark) · [Try a $300 office](https://amit-dommeti.github.io/roomedit/?layout=desk&vibe=dark&budget=300) · [Product decisions](docs/decisions.md) · [Changelog](CHANGELOG.md)
 
 [![Roomedit on desktop, with a warm reading nook and six shoppable additions](docs/images/studio.jpg)](https://amit-dommeti.github.io/roomedit/)
 
 ## Try a design decision in 30 seconds
 
-1. Open the [After dark office](https://amit-dommeti.github.io/roomedit/?layout=desk&vibe=dark). Six pieces total **$447.74** in the launch catalog.
+1. Open the [After dark office](https://amit-dommeti.github.io/roomedit/?layout=desk&vibe=dark). Drag **Split** across the photo to see the room change, then choose **After**. Six pieces total **$447.74** in the launch catalog.
 2. Tap the walnut desk and select **Lock piece**. Lower the budget to **$300**.
 3. The desk stays. The light, plant and frame change. The new subtotal is **$279.65**. Open **Shopping list** to check each tradeoff, dimensions and store links.
 
@@ -23,7 +23,7 @@ The [portfolio challenge](https://amit-dommeti.github.io/amit-dommeti/#roomedit)
 
 - **Start with an open corner.** Add up to four views from your phone or desktop. Drop, paste or choose photos. The shopping list is shared. Move the pins independently in each angle.
 - **Choose what stays.** Select the layout under the picture. Use the sliders icon beside “Style your room” to enter a target price range, limit the main piece’s width or uncheck items you own. The original photo stays intact.
-- **Pick a vibe.** Try Warm organic, After dark, Soft minimal or Retro modern. Compare Before and After and toggle evening light.
+- **Pick a vibe.** The four tiles show the current angle with your budget, locks and exclusions. Hover for a subtotal. Choose **Split** and drag the divider or use the arrow keys to reveal the original room. Choose **After** to edit again.
 - **Use the exact product photo.** Tap a pin and select **Use a product photo**. The form carries over the listing details. Transparent PNGs work best. **Add piece** also accepts finds from other stores with a photo, price and optional link.
 - **Save, compare and export.** Save up to six looks in this tab. Download a room JPEG, before-and-after pair, priced board or CSV, or copy the linked list. Export before closing or refreshing.
 
@@ -36,7 +36,7 @@ The [portfolio challenge](https://amit-dommeti.github.io/amit-dommeti/#roomedit)
 
 The public build includes 33 US listings across Target, Walmart, Home Depot, Wayfair, IKEA and Best Buy. Prices are snapshots from December 20, 2026. Amazon searches are comparison links. Shipping, tax, stock and printing are outside the estimate. Wall art includes a downloadable digital design and a priced frame. The app does not place orders.
 
-The sample room and catalog cutouts are AI-generated illustrations. A local canvas places the selected layers on the original photo. Lighting, perspective, fit and appearance are estimates. The editor cannot erase existing furniture or infer exact dimensions. Measure the actual space, including walking paths and door clearance.
+The sample room, furnished scenes and catalog cutouts are AI-generated illustrations. A finished scene appears only for a matching sample layout, product set and lighting choice. Custom edits and uploaded rooms use separate layers drawn on the device. Lighting, perspective, fit and appearance are estimates. The editor cannot erase existing furniture or infer exact dimensions. Measure the actual space, including walking paths and door clearance.
 
 No account, API key, analytics or photo server. Photos are decoded in the current tab and held in memory. JPEG, PNG and WebP are supported. AVIF and HEIC/HEIF depend on browser decoding. The limit is 25 MB per file. Store links leave the app only when opened.
 

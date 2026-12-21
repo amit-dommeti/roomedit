@@ -12,6 +12,16 @@ Generating a beautiful room first leaves an awkward second task. Someone has to 
 
 The cost is visual fidelity. Generated cutouts approximate the product. If a particular finish matters, the shopper can replace a layer with their own product photo and keep the link and measurements. The listing remains the reference.
 
+## Make depth visible without losing the shopping list
+
+The first sample looked like a flat wall. A view from the doorway gives the eye three reference points. The window is close, the furniture sits in the middle, and a hallway continues behind it. **Split** lets a shopper check that perspective against the original room.
+
+[![A split view of the empty and furnished reading nook](images/split.jpg)](https://amit-dommeti.github.io/roomedit/)
+
+I staged each sample with the planner’s six products, then made a lighting pass so the shadows and reflections belong to the same space. A [scene lookup](../src/scene.mjs) checks the selected product IDs, lighting and position overrides before using that illustration. Even a different rug invalidates it. The $900 lounge and its $1,097.26 counterpart have separate illustrations because their plants and rugs differ.
+
+Moving a piece, swapping in a new product or uploading a photo calls for editable layers. That can make the lighting less convincing. It also lets the shopper see the exact selection change immediately, keeps uploaded images local and allows the same drawing code to produce saved looks and exports. A missing finished illustration falls back to those layers.
+
 ## Let the shopper protect the important piece
 
 A single budget change can replace a favorite chair. A lock reserves that product first. The planner counts money in cents and searches the remaining eligible combinations including skipping a category. Each layout has one main piece. A width limit applies there. The planner first rewards including that piece when affordable, then weighs coverage, requested style and the optional lower price target. A lower subtotal breaks ties. See [the scoring function](../src/plan.mjs).
