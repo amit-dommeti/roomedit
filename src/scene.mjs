@@ -1,4 +1,5 @@
 import { photo, layouts, styles } from "./catalog.mjs";
+import { footprint, groupItems } from "./composition.mjs";
 
 const images = new Map();
 export function preload(p) {
@@ -196,11 +197,42 @@ function glow(c, x, y, r) {
   c.fillRect(x - r, y - r, 2 * r, 2 * r);
   c.restore();
 }
-export function place(p, bitmap, W, H, room, large, rects) {
+// Project the suggested plan around the clear region of an uploaded photo.
+// Preserve breathing room at the sides and keep the table out of the chair lane.
+export function composition(items, room, W, H) {
+  const g = groupItems(items);
+  const anchor = Object.keys(layouts).find((k) => g[k]);
+  if (room.sample || !anchor) return null;
+  const f = footprint({ anchor }, g);
+  const unit = Math.min(W / 121, H / 92, (W * 0.91) / Math.max(1, f.across));
+  const x = clamp(
+    room.base.x * W,
+    (f.center + 3) * unit,
+    W - (f.across - f.center + 3) * unit,
+  );
+  const y = clamp(room.base.y * H, 0.67 * H, 0.84 * H);
+  const offset = (value) => x + (value - f.center) * unit;
+  const points = {
+    [anchor]: [x, y],
+    rug: [x, y + unit * 10],
+    table: [offset(f.rightX), y + unit * 2],
+    lamp: [offset(f.rightX), y - unit * 6],
+    plant: [offset((g.plant?.width || 0) / 2 - f.min), y - unit * 6],
+    art: [
+      x -
+        (anchor === "sofa" && g.art?.width < g[anchor].width / 2
+          ? g[anchor].width * unit * 0.19
+          : 0),
+      y - unit * (g[anchor].height + (anchor === "desk" ? 16 : 9)),
+    ],
+  };
+  return { points, unit };
+}
+export function place(p, bitmap, W, H, room, large, rects, proposed = null) {
   const k = p.category,
     adj = room.layout[k] || {},
     angled = room.sample;
-  const unit = Math.min(W / 133, H / 95),
+  const unit = proposed?.unit ?? Math.min(W / 133, H / 95),
     { base } = room;
   const [u, v, extent] = study[k];
   const offsets =
@@ -216,6 +248,7 @@ export function place(p, bitmap, W, H, room, large, rects) {
     fallbackY = base.y * H + offsets[1] * unit * 95;
   let x = angled ? u * W : fallbackX,
     y = angled ? v * H : fallbackY;
+  if (proposed?.points[k]) [x, y] = proposed.points[k];
   if (angled && large) {
     if (k === "plant") x = 0.253 * W;
     if (k === "lamp") x = 0.677 * W;
@@ -242,7 +275,9 @@ export function place(p, bitmap, W, H, room, large, rects) {
   const size =
     (angled ? (extent * H) / normalHeight[k] : unit) * depth * (adj.size || 1);
   let h = Math.min(
-    p.height * size * (!angled && ["art", "chair"].includes(k) ? 1.1 : 1),
+    p.height *
+      size *
+      (!angled && !proposed && ["art", "chair"].includes(k) ? 1.1 : 1),
     0.94 * H,
   );
   let w = (h * bitmap.width) / bitmap.height;
@@ -250,8 +285,9 @@ export function place(p, bitmap, W, H, room, large, rects) {
   if (k === "plant") w = Math.min(p.width * size * 1.4, w);
   if (k === "rug") {
     w =
-      (angled ? (W * 0.594 * p.width) / 84 : unit * p.width * 1.34) *
-      (adj.size || 1);
+      (angled
+        ? (W * 0.594 * p.width) / 84
+        : unit * p.width * (proposed ? 1.11 : 1.34)) * (adj.size || 1);
     h =
       (angled ? (H * 0.212 * p.height) / 60 : unit * p.height * 0.31) *
       (adj.size || 1);
@@ -275,6 +311,7 @@ export function paint(canvas, room, items, evening = false, before = false) {
   const rects = [],
     unit = Math.min(W / 133, H / 95);
   const large = items.some((p) => ["desk", "sofa"].includes(p.category));
+  const proposed = composition(items, room, W, H);
   for (const k of [
     "rug",
     "art",
@@ -290,7 +327,7 @@ export function paint(canvas, room, items, evening = false, before = false) {
     if (!p) continue;
     const bitmap = images.get(p.id)?.img;
     if (bitmap?.naturalWidth)
-      rects.push(place(p, bitmap, W, H, room, large, rects));
+      rects.push(place(p, bitmap, W, H, room, large, rects, proposed));
   }
   const order = (r) => ({ rug: -2, art: -1, sound: 2 })[r.k] ?? r.y / H;
   rects.sort((a, b) => order(a) - order(b));

@@ -1423,3 +1423,189 @@ dialog::backdrop {
     gap: 3px;
   }
 }
+#screened {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.modal .photoPick,
+.skipPhoto {
+  background: #f1eee7;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 20px minmax(50px, 24%) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.modal .photoPick:has(:checked) {
+  background: #edf2eb;
+  box-shadow: inset 0 0 0 1px #859b86;
+}
+.modal .photoPick input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+}
+.photoPick img {
+  width: 100%;
+  height: 82px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #e1ded5;
+}
+.photoPick small {
+  display: block;
+  margin-top: 5px;
+  font-weight: 400;
+}
+.skipPhoto {
+  background: #f8ece3;
+  color: #7c391f;
+  grid-template-columns: 1fr;
+  gap: 3px;
+  cursor: default;
+}
+.privateNote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--forest);
+}
+#acceptRooms:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#design {
+  width: 100%;
+  margin: 22px 0 0;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  background: #f0eee7;
+  color: #354337;
+  text-align: left;
+  padding: 16px 22px;
+  border-radius: 14px;
+  line-height: 1.45;
+  font-size: 14px;
+  font-weight: 460;
+}
+#design:hover {
+  background: #eceadf;
+}
+#idea {
+  flex: 1;
+}
+#design strong {
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#tones,
+.toneRow,
+.tone {
+  display: flex;
+  align-items: center;
+}
+.toneRow {
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.tone {
+  gap: 6px;
+}
+.tone i {
+  width: 25px;
+  height: 25px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px #0001;
+  border-radius: 50%;
+  display: block;
+}
+#tones .tone + .tone {
+  margin-left: -5px;
+}
+.designStep {
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.designStep p {
+  margin-top: 4px;
+  color: #515548;
+}
+.planView {
+  background: #efede4;
+  color: var(--forest);
+  padding: 16px;
+  border-radius: 14px;
+  display: grid;
+  gap: 12px;
+}
+.planView .row {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.planView strong {
+  font-size: 14px;
+}
+.planView svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 210px;
+}
+.planView ol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 21px;
+  padding-left: 19px;
+  font-size: 12px;
+  margin: 0;
+}
+.planView li::marker {
+  font-weight: bold;
+}
+.planView small {
+  font-size: 12px;
+  color: #555746;
+}
+@media (max-width: 710px) {
+  #design {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 13px 15px;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+  #idea {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tone i {
+    width: 20px;
+    height: 20px;
+  }
+  #design strong {
+    font-size: 13px;
+  }
+}
+@media (max-width: 420px) {
+  .planView ol {
+    grid-template-columns: 1fr;
+  }
+  .planView {
+    padding: 12px;
+  }
+  .privateNote {
+    font-size: 11px;
+  }
+}

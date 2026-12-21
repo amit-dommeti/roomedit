@@ -1,3 +1,4 @@
+import { checkPhoto } from "./photo-check.mjs";
 const maxBytes = 25 * 1024 * 1024;
 const formatError =
   "Choose a JPEG, PNG, WebP, HEIC, HEIF or AVIF photo. Export other formats as JPEG or PNG first.";
@@ -131,6 +132,7 @@ export async function readPhoto(file, product = false) {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const { review } = await checkPhoto(canvas, product);
     if (product) {
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const crop = trimProduct(pixels);
@@ -140,7 +142,7 @@ export async function readPhoto(file, product = false) {
     }
     const src = canvas.toDataURL(product ? "image/png" : "image/jpeg", 0.9);
     if (!src.startsWith("data:image/")) throw new Error(fail);
-    return await loadImage(src, fail);
+    return { img: await loadImage(src, fail), review };
   } catch (error) {
     if (error instanceof DOMException) throw new Error(fail);
     throw error;

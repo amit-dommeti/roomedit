@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 · Room review and measured layouts
+
+- Added local face detection, checks for unsuitable images and a review step for room photos. A skipped file leaves the remaining angles available.
+- Added usable floor dimensions, a scaled plan, chair clearance and warnings for locked items that exceed the space.
+- Updated recommendations to consider task lighting, caster travel, rug size, side-table reach and coordinated finishes. The guide and shopping list explain the selected pieces.
+- Documented [design sources](docs/design.md), [architecture](docs/architecture.md) and the measured office example. Added checks for incomplete measurements, photo handling and the revised budget walkthrough.
+
 ## 2026-12-20 · A deeper room and a clearer comparison
 
 - Replaced the flat backdrop with a view through a doorway. Fourteen furnished previews cover the three layouts, four styles and two extra budget or lighting combinations.

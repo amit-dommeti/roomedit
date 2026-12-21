@@ -1,3 +1,6 @@
+import { advice } from "./advice.mjs";
+import { frontToBack } from "./composition.mjs";
+import { guide, paletteChips } from "./guide.mjs";
 import {
   catalog,
   categories,
@@ -18,7 +21,7 @@ import {
   choose,
   omit,
   safeLink,
-} from "./plan.mjs";
+} from "./plan.mjs?v=3";
 import {
   paint,
   suggest,
@@ -27,8 +30,8 @@ import {
   unload,
   loadScene,
   sceneKey,
-} from "./scene.mjs?v=2";
-import { readPhoto } from "./photos.mjs";
+} from "./scene.mjs?v=3";
+import { readPhoto } from "./photos.mjs?v=3";
 import { icon } from "./icons.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -66,7 +69,7 @@ const art = (p) =>
       photo(p) +
       '">' +
       icon("download") +
-      " Get print file</a>"
+      " Download art sample</a>"
     : "";
 const storeLink = (p, label = "View at " + p.retailer, cls = "") =>
   p.url
@@ -105,7 +108,7 @@ dialog.onclick = (e) => {
   if (e.target === dialog) dialog.close();
 };
 const status = (s = state, list = items) => {
-  const { over, gap, excluded, widthConflict } = explain(s, list);
+  const { over, gap, excluded, widthConflict, zoneConflict } = explain(s, list);
   let a = [];
   if (over > 0)
     a.push(
@@ -120,6 +123,18 @@ const status = (s = state, list = items) => {
         categories[s.anchor].toLowerCase() +
         " exceeds your width limit.",
     );
+  if (zoneConflict)
+    a.push(
+      "Locked items exceed the space you entered. See the floor plan for dimensions.",
+    );
+  if (
+    s.taskLight &&
+    !s.off.includes("lamp") &&
+    !list.some((p) => (p.visualId ?? p.id) === "lamp-2")
+  )
+    a.push(
+      "No adjustable task light in this set. Check the budget, space or locked lamp.",
+    );
   if (excluded.length && over <= 0)
     a.push(
       "Left out for budget or fit — " +
@@ -131,7 +146,12 @@ const status = (s = state, list = items) => {
 function render() {
   items = plan(state, inventory);
   $("layout").value = state.anchor;
-  const { spent, over, widthConflict } = explain(state, items);
+  const notes = advice(state, items);
+  $("tones").innerHTML = paletteChips(notes.palette);
+  $("idea").textContent = items.length
+    ? notes.steps[0].body
+    : "Choose pieces or adjust your budget to start a plan.";
+  const { spent, over, widthConflict, zoneConflict } = explain(state, items);
   $("cap").value = state.budget;
   let max = Math.max(1500, Math.ceil(state.budget / 500) * 500);
   $("budget").max = max;
@@ -148,7 +168,10 @@ function render() {
     (items.length === 1 ? "piece" : "pieces") +
     " · " +
     (over > 0 ? dollars(over) + " over" : dollars(-over) + " left");
-  $("summary").classList.toggle("issue", over > 0 || widthConflict);
+  $("summary").classList.toggle(
+    "issue",
+    over > 0 || widthConflict || zoneConflict,
+  );
   $("total").textContent = dollars(spent);
   $("vibelabel").textContent = items.filter((p) => state.locked[p.category])
     .length
@@ -158,6 +181,10 @@ function render() {
     "on",
     !!(
       state.widthLimit ||
+      state.zoneWidth ||
+      state.zoneDepth ||
+      state.taskLight ||
+      (state.anchor === "desk" && state.rolling) ||
       state.min ||
       items.filter((p) => state.locked[p.category]).length ||
       state.off.length > 1
@@ -359,6 +386,21 @@ function alternatives(k, selected) {
     })
     .join("");
 }
+function itemTip(p) {
+  const tip = advice(state, items).tips[p.category] ?? p.why;
+  if (p.frame)
+    return (
+      "Frame only. Art sample is 534 × 712 pixels. Printing and mat cost extra. " +
+      tip
+    );
+  if (p.category === "lamp" && !p.custom && p.id !== "lamp-2")
+    return (
+      tip +
+      " Budget separately for " +
+      (p.id === "lamp-4" ? "three bulbs." : "a bulb.")
+    );
+  return tip;
+}
 function details(k) {
   const p = current(k);
   const locked = !!state.locked[k];
@@ -368,7 +410,7 @@ function details(k) {
   modal(
     categories[k],
     (p
-      ? `<div class="item">${thumb(p, "heroitem")}<div><h3>${esc(p.name)} · ${money(p.price)}</h3><small>${desc(p)}<br>${esc(p.dimensions)}</small><p class="muted">${esc(p.why)}</p></div></div>
+      ? `<div class="item">${thumb(p, "heroitem")}<div><h3>${esc(p.name)} · ${money(p.price)}</h3><small>${desc(p)}<br>${esc(p.dimensions)}</small><p class="muted">${esc(itemTip(p))}</p></div></div>
  <div class="linkgroup">${storeLink(p)}${art(p)}<button class="mini" data-action="price" data-key="${k}">Update price</button>${!p.custom ? '<a target="_blank" rel="noopener noreferrer" href="' + compare + '">Search Amazon ' + icon("external") + "</a>" : ""}</div>
  <div class="grid2"><button class="secondary" data-action="lock" data-key="${k}">${icon("lock")}${locked ? "Unlock" : "Lock piece"}</button><button class="secondary" data-action="omit" data-key="${k}">Remove</button></div>
  <div class="row"><button class="mini" data-action="resize" data-key="${k}">${icon("move")} Move & resize</button><button class="mini" data-action="match" data-key="${k}">Use a product photo</button></div>`
@@ -382,17 +424,40 @@ function shopping() {
     "Shopping list",
     `<div class="row"><span>${items.length} pieces · ${styles[state.style]}</span><strong>${dollars(total(items))}</strong></div>
  ${status() ? '<p class="warn">' + status() + "</p>" : ""}
- <p class="muted">US prices as of ${asOf}. Check current offers and sizes. Tax, delivery and art printing are extra. Each illustration corresponds to the linked product. Finish and scale may differ.</p>
+ <p class="muted">US prices as of ${asOf}. Check current offers and sizes. Tax, delivery, printing and any required bulbs are extra. Each illustration corresponds to the linked product. Finish and scale may differ.</p>
  <div class="grid2"><button class="secondary" data-action="csv">Download CSV</button><button class="secondary" data-action="copy">Copy list</button></div>
  ${
    [...items]
      .sort((a, b) => a.retailer.localeCompare(b.retailer))
      .map(
        (p) =>
-         `<div class="line"><div class="item">${thumb(p)}<div><h3>${esc(p.name)}</h3><small>${desc(p)}<br>${esc(p.dimensions)}</small></div><b class="end">${money(p.price)}</b></div><p class="muted">${esc(p.why)}</p><div class="row">${storeLink(p, "View listing")}${art(p)}<button data-action="detail" data-key="${p.category}" class="mini">Edit</button></div></div>`,
+         `<div class="line"><div class="item">${thumb(p)}<div><h3>${esc(p.name)}</h3><small>${desc(p)}<br>${esc(p.dimensions)}</small></div><b class="end">${money(p.price)}</b></div><p class="muted">${esc(itemTip(p))}</p><div class="row">${storeLink(p, "View listing")}${art(p)}<button data-action="detail" data-key="${p.category}" class="mini">Edit</button></div></div>`,
      )
      .join("") || "<p>Try a higher budget or add a piece first.</p>"
  }`,
+  );
+}
+function designGuide() {
+  modal(
+    "Your design plan",
+    '<div class="row"><span>' +
+      layouts[state.anchor] +
+      " · " +
+      styles[state.style] +
+      "</span><strong>" +
+      dollars(total(items)) +
+      "</strong></div>" +
+      '<button class="secondary" data-action="limits">' +
+      icon("tune") +
+      " Set space and lighting needs</button>" +
+      (items.length
+        ? guide(state, items)
+        : "<p>Raise the budget or enable a category to get recommendations.</p>") +
+      '<button class="primary" data-action="goShop">Shopping list ' +
+      icon("arrow") +
+      '</button><a class="mini" target="_blank" rel="noopener noreferrer" href="https://github.com/amit-dommeti/roomedit/blob/main/docs/design.md">How the guidelines work ' +
+      icon("external") +
+      "</a>",
   );
 }
 function settings() {
@@ -402,7 +467,12 @@ function settings() {
  <label>Maximum ($)<input type="number" name="max" value="${state.budget}" min="0" max="25000" required></label></div>
  <small>The upper limit is firm unless you lock more than it covers. The lower target is optional.</small>
  <label>Maximum ${categories[state.anchor].toLowerCase()} width (inches)<input type="number" name="width" value="${state.widthLimit || ""}" placeholder="No limit" min="1" max="500" step=".01"></label>
- <small>Measure the open space and leave room for doors and walking. Only the ${categories[state.anchor].toLowerCase()} width is checked. Each layout has its own width setting.</small>
+ <small>This width limit applies only to the main piece in this layout.</small>
+ <h3>Usable floor space</h3>
+ <small>Optional. Measure the open rectangle after leaving room for doors and walkways. For a desk, include space for the chair.</small>
+ <div class="grid2"><label>Width (in)<input type="number" name="zoneWidth" value="${state.zoneWidth || ""}" min="1" max="1200" step=".01" placeholder="Open"></label><label>Depth (in)<input type="number" name="zoneDepth" value="${state.zoneDepth || ""}" min="1" max="1200" step=".01" placeholder="Open"></label></div>
+ <label class="tick"><input style="width:18px" type="checkbox" name="taskLight" ${state.taskLight ? "checked" : ""}>Prioritize an adjustable reading or work light</label>
+ ${state.anchor === "desk" ? '<label class="tick"><input style="width:18px" type="checkbox" name="rolling" ' + (state.rolling ? "checked" : "") + ">I use a rolling chair</label>" : ""}
  <h3>What should we add?</h3><div class="grid2">${choices(state)
    .map(
      ([k, label]) =>
@@ -418,6 +488,10 @@ function settings() {
     state.budget = +f.get("max");
     state.min = Math.min(state.budget, +f.get("min"));
     state.widthLimit = +f.get("width");
+    state.zoneWidth = +f.get("zoneWidth");
+    state.zoneDepth = +f.get("zoneDepth");
+    state.taskLight = f.has("taskLight");
+    if (state.anchor === "desk") state.rolling = f.has("rolling");
     choices(state).forEach(([k]) => {
       if (!f.has(k)) omit(state, k);
       else state.off = state.off.filter((v) => v !== k);
@@ -468,7 +542,7 @@ function editPrice(k) {
 function custom(k = state.anchor, match = false) {
   modal(
     "Bring your own find",
-    `<p class="muted">Use the actual product photo from any shop. Choose a transparent PNG or a photo on white. The preview and price stay in this tab.</p><form id="custom">
+    `<p class="muted">Use a photo of just the product, without people. Choose a transparent PNG or a photo on white. The preview and price stay in this tab.</p><form id="custom">
  <label>Product photo<input required type="file" name="file" accept="image/*,.heic,.heif"></label>
  <label>Replaces<select name="category">${choices(state)
    .map(
@@ -480,7 +554,7 @@ function custom(k = state.anchor, match = false) {
  <div class="grid2"><label>Store<input name="store" required maxlength="36" placeholder="Amazon"></label><label>Price ($)<input name="price" type="number" min="0" max="25000" step=".01" required></label></div>
  <label>Product link (optional)<input name="url" type="url" placeholder="https://" maxlength="2048"></label>
  <div class="grid2"><label>Width (in)<input name="width" type="number" min="1" max="500" step=".01" required></label><label id="dimLabel"><span>Height or rug length (in)</span><input name="height" type="number" min="1" max="500" step=".01" required></label></div>
- <small>Replaces and locks this category. A very light product may blend into a white background.</small>
+ <label>Floor depth (inches, optional)<input type="number" name="depth" min="1" max="500" step=".01" placeholder="For the layout estimate"></label><small>Replaces and locks this category. A very light product may blend into a white background.</small>
  <p id="formerror" role="alert" class="warn"></p><button class="primary">Use this product</button>
  </form>`,
   );
@@ -494,6 +568,7 @@ function custom(k = state.anchor, match = false) {
       url: p.url,
       width: p.width,
       height: p.height,
+      depth: frontToBack(p) || "",
     })) {
       form.elements.namedItem(name).value = value;
     }
@@ -512,7 +587,7 @@ function custom(k = state.anchor, match = false) {
     const form = e.target;
     form.querySelector("button").disabled = true;
     try {
-      const image = await readPhoto(f.file, true);
+      const { img: image } = await readPhoto(f.file, true);
       const p = {
         name: f.name,
         brand:
@@ -525,6 +600,7 @@ function custom(k = state.anchor, match = false) {
         custom: true,
         width: +f.width,
         height: +f.height,
+        depth: +f.depth || undefined,
         dimensions: f.width + "″ × " + f.height + "″",
         why: "Your own product photo and price. Confirm dimensions before ordering.",
         src: image.src,
@@ -542,6 +618,7 @@ function custom(k = state.anchor, match = false) {
       notify("Photo added. Drag it to position.");
     } catch (err) {
       form.querySelector("[role=alert]").textContent = err.message;
+      form.elements.namedItem("file").value = "";
     } finally {
       form.querySelector("button").disabled = false;
     }
@@ -594,7 +671,7 @@ function download(blob, name) {
 function output() {
   modal(
     "Take your design",
-    `<p class="muted">Save the current angle with every added piece. The image includes the room photo. The shopping file only contains the items, prices and links.</p><div class="stack">
+    `<p class="muted">Save the current angle with every added piece. The image includes the room photo. The shopping file contains product details, prices, placement tips and links.</p><div class="stack">
  <button class="primary" data-action="image">${icon("download")}Save room image</button>
  <button class="secondary" data-action="compare">Before & after image</button>
  <button class="secondary" data-action="board">Room and shopping board</button>
@@ -692,6 +769,7 @@ async function copyList() {
         .filter(Boolean)
         .join("\n"),
     ),
+    ...advice(state, items).steps.map((s) => s.title + " — " + s.body),
     "Estimated subtotal " +
       dollars(total(items)) +
       " before tax, delivery and printing. US catalog " +
@@ -716,16 +794,19 @@ function about() {
   modal(
     "How Roomedit works",
     `<div class="stack">
- <h3>1. Find an open corner</h3><p>Try the sample or add up to four angles. Keep the wall and floor in view. Each photo gets its own arrangement and shares one shopping list.</p>
+ <h3>1. Find an open corner</h3><p>Try the sample or add up to four angles. Include a wall and the floor. Keep people out of view. A local check can catch visible faces and unsuitable angles, but it may miss some. Review each photo before adding it. Each photo gets its own arrangement and shares one shopping list.</p>
  <h3>2. Choose a look and budget</h3><p>Roomedit looks for a set that fits, favoring the main piece and matching accessories. Try Reading nook, Home office or Small lounge under the photo. Open ${icon("tune")} to set a price range, width limit or skip things you own.</p>
  <h3>3. Make it yours</h3><p>Drag a pin to move a piece. Tap to swap, lock or resize it. A lock keeps that product through changes, even over budget. Choose Split and drag the divider to compare. Choose After to edit again.</p>
- <h3>4. Check the details</h3><p>The sample scenes and product illustrations are AI-generated. When you move or swap a piece, Roomedit draws the updated set as separate layers. On your own photos it always uses local layers. Check scale, finish and pricing against the listing before buying.</p>
+ <h3>4. Check the floor plan</h3><p>Open Design plan to see the suggested footprint, colors and lighting. Set your usable width and depth to narrow the list. The plan assumes a wall at the back and a clear approach in front.</p>
+ <h3>5. Check the details</h3><p>The sample scenes and product illustrations are AI-generated. When you move or swap a piece, Roomedit draws the updated set as separate layers. On your own photos it always uses local layers. Check scale, finish and pricing against the listing before buying.</p>
  <p class="pack">Your photos and saved looks stay in this tab until you refresh or close it. Export anything you want to keep. Shopping links open the retailer directly.</p>
  <small>Room photos up to 25 MB each. JPEG, PNG, WebP and browser-supported AVIF or HEIC. Use JPEG if your phone format doesn’t open.</small></div>`,
   );
 }
 const actions = {
   close: () => dialog.close(),
+  limits: settings,
+  goShop: shopping,
   detail: details,
   custom,
   price: editPrice,
@@ -814,47 +895,135 @@ document.addEventListener("click", (event) => {
   if (target) actions[target.dataset.action]?.(target.dataset.key);
 });
 async function addPhotos(files) {
-  if (loading || !files.length) return;
-  if (rooms.length >= 5) {
-    notify("Remove a photo first. Four angles fit in one room.");
-    return;
-  }
+  if (loading || !files.length || dialog.open) return;
+  const slots = 5 - rooms.length;
+  if (!slots)
+    return notify("Remove a photo first. Four angles fit in one room.");
   loading = true;
-  const errors = [],
-    start = rooms.length;
-  $("loading").textContent = "Preparing photos on this device…";
-  $("loading").hidden = false;
-  for (const file of files) {
-    if (rooms.length === 5) {
-      errors.push("Only four photos fit. Remove an angle to add another.");
-      break;
+  const rows = [];
+  modal(
+    "Checking photos",
+    '<p id="progress" role="status"></p><p class="pack">Photos are checked on this device. You can cancel at any time.</p><button class="secondary" data-action="close">Cancel</button>',
+  );
+  const progress = $("progress");
+  const active = () => dialog.open && progress.isConnected;
+  // Bound work for a bulk drop. Rejected files never take an angle slot.
+  const count = Math.min(files.length, 8);
+  try {
+    for (let i = 0; i < count; i++) {
+      if (!active()) return;
+      progress.textContent = "Checking photo " + (i + 1) + " of " + count + "…";
+      try {
+        rows.push(await readPhoto(files[i]));
+      } catch (e) {
+        rows.push({ error: e.message });
+      }
     }
-    try {
-      const img = await readPhoto(file);
-      rooms.push({ img, layout: {}, base: suggest(img) });
-    } catch (e) {
-      errors.push(e.message);
-    }
+  } finally {
+    loading = false;
   }
-  if (rooms.length > start) {
-    room = rooms[start];
+  if (!active()) return;
+  const any = rows.some((r) => r.img);
+  let remaining = slots;
+  const cards = rows
+    .map(({ img, error, review }, i) => {
+      const label = "Photo " + (i + 1);
+      if (!img)
+        return (
+          '<div class="skipPhoto"><strong>' +
+          label +
+          " · Skipped</strong><span>" +
+          esc(error) +
+          "</span></div>"
+        );
+      const keep = !review && remaining > 0;
+      if (keep) remaining--;
+      return (
+        '<label class="photoPick"><input type="checkbox" value="' +
+        i +
+        '" ' +
+        (keep ? "checked" : "") +
+        '><img alt=""><span><strong>' +
+        label +
+        "</strong><small>" +
+        (review
+          ? "Unclear angle. Select only if you can see a wall and floor without people."
+          : "Include this room angle") +
+        "</small></span></label>"
+      );
+    })
+    .join("");
+  modal(
+    any ? "Check your angles" : "Try another photo",
+    '<p class="muted">' +
+      (any
+        ? "Only select room views with a visible wall and floor. Check for people and private details, including in mirrors."
+        : "Stand in a doorway and keep the camera level. Leave people and personal details out of the shot.") +
+      "</p>" +
+      '<div id="screened">' +
+      cards +
+      "</div>" +
+      (files.length > count
+        ? "<small>Only the first eight files were checked.</small>"
+        : "") +
+      '<small class="privateNote">' +
+      icon("lock") +
+      " Checked on this device · Nothing uploaded</small>" +
+      (any
+        ? '<span id="remaining" role="status"></span><button class="primary" id="acceptRooms"></button>'
+        : "") +
+      '<button class="' +
+      (any ? "secondary" : "primary") +
+      '" id="retry">Choose another photo</button>',
+  );
+  const section = $("screened");
+  $("retry").onclick = () => {
+    dialog.close();
+    $("upload").click();
+  };
+  dialog.addEventListener(
+    "close",
+    () => {
+      section.replaceChildren();
+      rows.length = 0;
+    },
+    { once: true },
+  );
+  if (!any) return;
+  const accept = $("acceptRooms");
+  for (const box of section.querySelectorAll("input"))
+    box.nextElementSibling.src = rows[+box.value].img.src;
+  const chosen = () =>
+    [...section.querySelectorAll("input:checked")].map(
+      (box) => rows[+box.value].img,
+    );
+  section.onchange = () => {
+    const n = chosen().length;
+    accept.disabled = !n || n > slots;
+    accept.textContent = n
+      ? "Use " + n + " room photo" + (n === 1 ? "" : "s")
+      : "Select a room photo";
+    $("remaining").textContent =
+      n > slots
+        ? "Only " + slots + " more angle" + (slots === 1 ? " fits." : "s fit.")
+        : "";
+    $("remaining").hidden = n <= slots;
+  };
+  section.onchange();
+  accept.onclick = () => {
+    const selected = chosen();
+    if (!dialog.open || !selected.length || selected.length > slots) return;
+    const added = selected.map((img) => ({
+      img,
+      layout: {},
+      base: suggest(img),
+    }));
+    rooms.push(...added);
+    room = added[0];
+    dialog.close();
     change();
-  }
-  $("loading").hidden = true;
-  loading = false;
-  if (errors.length)
-    modal(
-      "Photo import",
-      `<p>${rooms.length - start} of ${files.length} added.</p><p>${esc([...new Set(errors)].join(" "))}</p>`,
-    );
-  else
-    notify(
-      "Added " +
-        files.length +
-        " photo" +
-        (files.length === 1 ? "" : "s") +
-        ". Drag the pins to position your pieces.",
-    );
+    notify("Drag a pin to position a piece. Choose Split to compare.");
+  };
 }
 function bind() {
   $("help").onclick = $("about").onclick = about;
@@ -909,6 +1078,7 @@ function bind() {
     change();
   };
   $("settings").onclick = settings;
+  $("design").onclick = designGuide;
   $("shop").onclick = shopping;
   $("export").onclick = output;
   $("add").onclick = add;

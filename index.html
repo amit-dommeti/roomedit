@@ -25,8 +25,8 @@
     <title>Roomedit · Room studio</title>
     <link rel="icon" href="assets/mark.svg" />
     <link rel="preload" as="image" href="assets/study.webp?v=2" />
-    <link rel="stylesheet" href="style.css?v=2" />
-    <script type="module" src="src/app.mjs?v=2"></script>
+    <link rel="stylesheet" href="style.css?v=3" />
+    <script type="module" src="src/app.mjs?v=3"></script>
   </head>
   <body>
     <header>
@@ -125,7 +125,7 @@
             <i data-icon="upload"></i
             ><span
               ><strong>Upload room photos</strong
-              ><small>Drop here or browse · up to 4 photos</small></span
+              ><small>Wall and floor in view · No people · Up to 4</small></span
             >
           </button>
           <div class="vibehead">
@@ -167,6 +167,10 @@
           </button>
         </aside>
       </section>
+      <button id="design" aria-label="Design plan">
+        <span id="tones" aria-hidden="true"></span><span id="idea"></span
+        ><strong>Design plan <i data-icon="arrow"></i></strong>
+      </button>
       <section id="pieces">
         <div class="section-title">
           <h2>Shop the room</h2>

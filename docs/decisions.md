@@ -24,13 +24,15 @@ Moving a piece, swapping in a new product or uploading a photo calls for editabl
 
 ## Let the shopper protect the important piece
 
-A single budget change can replace a favorite chair. A lock reserves that product first. The planner counts money in cents and searches the remaining eligible combinations including skipping a category. Each layout has one main piece. A width limit applies there. The planner first rewards including that piece when affordable, then weighs coverage, requested style and the optional lower price target. A lower subtotal breaks ties. See [the scoring function](../src/plan.mjs).
+A single budget change can replace a favorite chair. A lock reserves that product first. The planner counts money in cents and searches the remaining eligible combinations including skipping a category. A width limit applies to the main piece. Optional floor measurements apply to the entire group. The planner prioritizes the main piece, then weighs how the room will be used, the style, the way finishes work together and the optional lower price target. A lower subtotal breaks ties. See [the search](../src/plan.mjs) and [the design research](design.md).
 
 If locks exceed the ceiling or conflict with a measurement, the application exposes that conflict and keeps the explicit selection. If unlocked items cannot fit, it names what was left out. This is small enough to check every combination locally. A larger catalog would need candidate filtering before search.
 
 ## Keep the original room
 
 The editor samples contrast to suggest an open region and uses the product dimensions for initial relative size. A human can see the actual walking path and move a piece. Layouts are per photo. The priced products are shared across angles. This avoids counting the same chair twice. The preview cannot guarantee an unobstructed door, true scale, accurate lighting or a sleeper’s open clearance.
+
+Choosing several files on a phone can accidentally include a selfie. The [local checks](architecture.md) can skip that image without throwing away the other angles. A check for straight lines can also mistake a street for a room or flag a real loft. Every import therefore ends with a review, and ambiguous views start unchecked.
 
 A local-only editor also leaves no server copy of a home photo. The tradeoff is that closing the tab ends the session. Saving a picture or shopping board is an explicit export.
 
