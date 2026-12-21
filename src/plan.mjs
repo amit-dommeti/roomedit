@@ -1,3 +1,4 @@
+import { balance, fits, groupItems, pieceValue } from "./composition.mjs";
 import { catalog, choices, layouts } from "./catalog.mjs";
 
 export const cents = (n) => Math.round(n * 100);
@@ -8,6 +9,10 @@ export const initial = () => ({
   budget: 900,
   min: 0,
   widthLimit: 0,
+  zoneWidth: 0,
+  zoneDepth: 0,
+  taskLight: false,
+  rolling: false,
   locked: {},
   off: ["sound"],
   evening: false,
@@ -27,12 +32,19 @@ export function explain(state, items) {
     chair &&
     chair.width > state.widthLimit
   );
-  return { over, gap, excluded, widthConflict, spent };
+  return {
+    over,
+    gap,
+    excluded,
+    widthConflict,
+    spent,
+    zoneConflict: !fits(state, groupItems(items)),
+  };
 }
 // Treat deliberate swaps as fixed choices. Search the small catalog exactly so the
 // most expensive early category cannot crowd out a stronger overall combination.
 export function plan(state, inventory = catalog) {
-  const { style, budget, min, widthLimit, locked, off } = state;
+  const { budget, min, widthLimit, locked, off } = state;
   const active = choices(state)
     .map(([k]) => k)
     .filter((k) => !off.includes(k));
@@ -53,19 +65,22 @@ export function plan(state, inventory = catalog) {
       .map((p) => ({
         p,
         cost: cents(p.price),
-        score:
-          (k in layouts ? 800 : 100) +
-          (p.style === style || p.style === -1 ? (k in layouts ? 30 : 10) : 0),
+        score: pieceValue(state, p),
       })),
   );
   let winner = [],
     best = -Infinity,
     low = Infinity;
   const chosen = [];
+  const group = groupItems(fixed);
+  const lockedConflict = !fits(state, group);
   function walk(i, cost, score) {
     if (i === pools.length) {
+      if (lockedConflict ? chosen.length > 0 : !fits(state, group)) return;
       const value =
-        score + (cents(min) <= cents(budget) - room + cost ? 60 : 0);
+        score +
+        balance(state, group) +
+        (cents(min) <= cents(budget) - room + cost ? 60 : 0);
       if (value > best || (value === best && cost < low)) {
         best = value;
         low = cost;
@@ -76,8 +91,10 @@ export function plan(state, inventory = catalog) {
     for (const opt of pools[i]) {
       if (cost + opt.cost > room) continue;
       chosen.push(opt.p);
+      group[opt.p.category] = opt.p;
       walk(i + 1, cost + opt.cost, score + opt.score);
       chosen.pop();
+      group[opt.p.category] = undefined;
     }
     walk(i + 1, cost, score);
   }
