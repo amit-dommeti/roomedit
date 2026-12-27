@@ -43,7 +43,7 @@ Open a fresh [office](https://amit-dommeti.github.io/roomedit/?layout=desk&vibe=
 
 ## Scope and data
 
-The public build includes 33 US listings across Target, Walmart, Home Depot, Wayfair, IKEA and Best Buy. Prices are snapshots from December 20, 2026. Amazon searches are comparison links. Shipping, tax, stock and printing are outside the estimate. Wall art includes a downloadable digital design and a priced frame. The app does not place orders.
+The public build includes 33 US listings across Target, Walmart, Home Depot, Wayfair, IKEA and Best Buy. The shopping list shows a check date beside each spot-checked price. Use the retailer link for current offers and stock. Amazon searches are comparison links. Shipping, tax and printing are outside the estimate. Wall art includes a downloadable digital design and a priced frame. The app does not place orders.
 
 The sample room, furnished scenes and catalog cutouts are AI-generated illustrations. A finished scene appears only for a matching sample layout, product set and lighting choice. Custom edits and uploaded rooms use separate layers drawn on the device. Lighting, perspective, fit and appearance are estimates. The editor cannot erase existing furniture or infer exact dimensions. Measure the actual space, including walking paths and door clearance.
 

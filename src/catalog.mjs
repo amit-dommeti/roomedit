@@ -6,7 +6,16 @@ import tables from "./tables.mjs";
 import plants from "./plants.mjs";
 import rugs from "./rugs.mjs";
 
-export const asOf = "Dec 20, 2026";
+const priceChecks = {
+  "lamp-1": { price: 125, date: "Dec 27, 2026" },
+  "lamp-3": { price: 19.99, date: "Dec 27, 2026" },
+  "table-2": { price: 19.99, date: "Dec 27, 2026" },
+};
+
+export function checkedPriceDate(product) {
+  const check = priceChecks[product.id];
+  return !product.custom && check && check.price === product.price ? check.date : "";
+}
 export const styles = [
   "Warm organic",
   "After dark",

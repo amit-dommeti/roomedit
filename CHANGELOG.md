@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-27 · Price checks by listing
+
+- The shopping list, copied list and priced image board now show when an individual price was checked so you can tell which prices to confirm before ordering.
+- Spot-checked the Target oak tripod lamp ($125), IKEA STRANDAD floor lamp ($19.99) and IKEA GLADOM black tray table ($19.99) on their US retailer pages. Open **Shopping list** in the default room to see the tripod lamp’s check date. Use **Edit → Update price** to enter your own amount and replace that listing’s dated price in this tab.
+
 ## 2026-12-20 · Room review and measured layouts
 
 - Added local face detection, checks for unsuitable images and a review step for room photos. A skipped file leaves the remaining angles available.

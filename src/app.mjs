@@ -8,8 +8,8 @@ import {
   layouts,
   photo,
   styles,
-  asOf,
-} from "./catalog.mjs";
+  checkedPriceDate,
+} from "./catalog.mjs?v=4";
 import {
   plan,
   layout,
@@ -61,6 +61,10 @@ const roomName = (r) =>
   rooms.indexOf(r) ? "Angle " + rooms.indexOf(r) : "Sample room";
 const dollars = (n) => money(n / 100);
 const desc = (p) => esc(p.brand) + " · " + esc(p.retailer);
+const priceNote = (p) => {
+  const date = checkedPriceDate(p);
+  return date ? "Price checked " + date : "";
+};
 const art = (p) =>
   p.frame
     ? '<a download="Roomedit-' +
@@ -424,15 +428,15 @@ function shopping() {
     "Shopping list",
     `<div class="row"><span>${items.length} pieces · ${styles[state.style]}</span><strong>${dollars(total(items))}</strong></div>
  ${status() ? '<p class="warn">' + status() + "</p>" : ""}
- <p class="muted">US prices as of ${asOf}. Check current offers and sizes. Tax, delivery, printing and any required bulbs are extra. Each illustration corresponds to the linked product. Finish and scale may differ.</p>
+ <p class="muted">US price estimates. Dates appear on spot-checked prices. Check current offers and sizes. Tax, delivery, printing and any required bulbs are extra. Each illustration corresponds to the linked product. Finish and scale may differ.</p>
  <div class="grid2"><button class="secondary" data-action="csv">Download CSV</button><button class="secondary" data-action="copy">Copy list</button></div>
  ${
    [...items]
      .sort((a, b) => a.retailer.localeCompare(b.retailer))
-     .map(
-       (p) =>
-         `<div class="line"><div class="item">${thumb(p)}<div><h3>${esc(p.name)}</h3><small>${desc(p)}<br>${esc(p.dimensions)}</small></div><b class="end">${money(p.price)}</b></div><p class="muted">${esc(itemTip(p))}</p><div class="row">${storeLink(p, "View listing")}${art(p)}<button data-action="detail" data-key="${p.category}" class="mini">Edit</button></div></div>`,
-     )
+     .map((p) => {
+       const note = priceNote(p);
+       return `<div class="line"><div class="item">${thumb(p)}<div><h3>${esc(p.name)}</h3><small>${desc(p)}<br>${esc(p.dimensions)}${note ? "<br>" + esc(note) : ""}</small></div><b class="end">${money(p.price)}</b></div><p class="muted">${esc(itemTip(p))}</p><div class="row">${storeLink(p, "View listing")}${art(p)}<button data-action="detail" data-key="${p.category}" class="mini">Edit</button></div></div>`;
+     })
      .join("") || "<p>Try a higher budget or add a piece first.</p>"
  }`,
   );
@@ -728,16 +732,14 @@ function exportImage(type) {
       c.font = "22px DM, sans-serif";
       c.fillStyle = "#615d54";
       c.fillText(
-        p.brand + "  /  " + p.retailer + "  /  " + p.dimensions,
+        [p.brand, p.retailer, p.dimensions, priceNote(p)].filter(Boolean).join("  /  "),
         50,
         y + 44,
         1150,
       );
     });
     c.fillText(
-      "Illustrated preview  ·  " +
-        asOf +
-        "  ·  Before tax, shipping and printing",
+      "Illustrated preview  ·  Before tax, shipping and printing",
       50,
       out.height - 25,
     );
@@ -764,6 +766,7 @@ async function copyList() {
       [
         p.name + " · " + money(p.price),
         p.brand + " / " + p.retailer + " / " + p.dimensions,
+        priceNote(p),
         p.url,
       ]
         .filter(Boolean)
@@ -772,9 +775,7 @@ async function copyList() {
     ...advice(state, items).steps.map((s) => s.title + " — " + s.body),
     "Estimated subtotal " +
       dollars(total(items)) +
-      " before tax, delivery and printing. US catalog " +
-      asOf +
-      ".",
+      " before tax, delivery and printing.",
   ].join("\n\n");
   try {
     await navigator.clipboard.writeText(lines);
